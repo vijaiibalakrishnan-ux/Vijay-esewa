@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mobile e-Sewa Kendra – Tiruvannamalai Tracker</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Field tracker, case status logger, and Drive sync app for Tiruvannamalai Mobile e-Sewa Kendra (TN 04 G 1185)." />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #020617;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: default;
+    }
+    .pill.clickable { cursor: pointer; }
+    .pill.clickable:hover { border-color: var(--accent); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .dot.offline { background: var(--danger); }
+    nav.tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 12px;
+      scrollbar-width: none;
+    }
+    nav.tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+    }
+    section.panel { display: none; }
+    section.panel.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .chip.done { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .chip.todo { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .chip.active-filter {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      color: #fff;
+      cursor: pointer;
+    }
+    button.filter-chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button.filter-chip.active {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+    h2 {
+      font-size: 16px;
+      margin: 0 0 10px;
+    }
+    h3 {
+      font-size: 14px;
+      margin: 12px 0 8px;
+      color: var(--accent);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 13px;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn.primary {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+    .btn.ok {
+      background: #15803d;
+      border-color: #16a34a;
+      color: #fff;
+    }
+    .btn.danger {
+      background: #7f1d1d;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.completed { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+    .badge.upcoming { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(245,158,11,0.4); }
+    .badge.pending { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge.synced { background: rgba(56,189,248,0.18); color: #bae6fd; border: 1px solid rgba(56,189,248,0.4); }
+    .drive-sync-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .inline-check input { width: auto; }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .photo-card {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+      background: #020617;
+    }
+    .photo-meta { padding: 8px 10px; font-size: 12px; }
+    .canvas-box {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #020617;
+      margin-top: 10px;
+      text-align: center;
+    }
+    #redactCanvas {
+      max-width: 100%;
+      border-radius: 6px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status-line {
+      font-size: 12px;
+      color: #bae6fd;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+    .report-box {
+      background: #fff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .report-box h2, .report-box h3 { color: #0f172a; }
+    .report-box table th, .report-box table td {
+      color: #0f172a;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    @media print {
+      header, nav.tabs, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      main { max-width: 100%; padding: 0; }
+      section.panel { display: none !important; }
+      section#panel-report { display: block !important; }
+      .card { border: none; padding: 0; background: #fff; }
+    }
+    @media (max-width: 680px) {
+      .drive-sync-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="logo">⚖️</div>
+        <div>
+          <h1>Mobile e-Sewa Kendra – Tiruvannamalai</h1>
+          <p>Van: TN 04 G 1185 · District Field Tracker &amp; High Court Report</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="pill" id="netPill"><span class="dot" id="netDot"></span><span id="netText">Online</span></span>
+        <span class="pill clickable" id="caseStatusPill" title="Open Activities &amp; Cases">Case Status: Ready</span>
+        <a class="pill clickable" href="https://drive.google.com/drive/folders/13gaLVjSbyxByBrbaXZ0SO7R8DvPfppex" target="_blank" rel="noopener">📁 Drive Folder</a>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="tab-btn" data-tab="schedule">Schedule</button>
+      <button class="tab-btn" data-tab="logbook">Logbook</button>
+      <button class="tab-btn" data-tab="activities">Activities &amp; Cases</button>
+      <button class="tab-btn" data-tab="photos">Annexures / Photos</button>
+      <button class="tab-btn" data-tab="report">High Court Report</button>
+      <button class="tab-btn" data-tab="whatsapp">WhatsApp Update</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="panel-dashboard" class="panel active">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Completed Taluks</div>
+          <div class="kpi-value" id="kpiCompletedTaluks">0 / 8</div>
+          <div class="kpi-sub">Distinct TLSCs covered</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Remaining Taluks</div>
+          <div class="kpi-value" id="kpiRemainingTaluks">0</div>
+          <div class="kpi-sub">Scheduled from 28.12.2026</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Distance Logged</div>
+          <div class="kpi-value" id="kpiDistance">0 km</div>
+          <div class="kpi-sub">TN 04 G 1185 odometer</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Case / Activity Entries</div>
+          <div class="kpi-value" id="kpiActivities">0</div>
+          <div class="kpi-sub">VC, NBW, RCS, Petty &amp; Status</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Taluk Coverage Breakdown</h2>
+        <div class="muted">Completed taluks are calculated dynamically from completed schedule rows.</div>
+        <h3>Completed Taluks</h3>
+        <div class="chip-row" id="completedTalukChips"></div>
+        <h3>Remaining Taluks</h3>
+        <div class="chip-row" id="remainingTalukChips"></div>
+      </div>
+    </section>
+
+    <!-- SCHEDULE -->
+    <section id="panel-schedule" class="panel">
+      <div class="card">
+        <h2>Add / Update Schedule Entry</h2>
+        <div class="form-grid">
+          <div>
+            <label for="schedDate">Date</label>
+            <input id="schedDate" type="date" />
+          </div>
+          <div>
+            <label for="schedTaluk">Taluk / TLSC</label>
+            <input id="schedTaluk" type="text" placeholder="e.g., Polur" />
+          </div>
+          <div>
+            <label for="schedLocation">Location / Venue</label>
+            <input id="schedLocation" type="text" placeholder="Court / Panchayat / School" />
+          </div>
+          <div>
+            <label for="schedStatus">Status</label>
+            <select id="schedStatus">
+              <option value="Completed">Completed</option>
+              <option value="Upcoming">Upcoming</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="addScheduleBtn" type="button">Add Schedule</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Deployment Schedule</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Taluk / TLSC</th><th>Location</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="scheduleTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOGBOOK -->
+    <section id="panel-logbook" class="panel">
+      <div class="card">
+        <h2>Add Vehicle Movement (TN 04 G 1185)</h2>
+        <div class="form-grid">
+          <div>
+            <label for="logDate">Date</label>
+            <input id="logDate" type="date" />
+          </div>
+          <div>
+            <label for="logFrom">From</label>
+            <input id="logFrom" type="text" placeholder="Tiruvannamalai" />
+          </div>
+          <div>
+            <label for="logTo">To</label>
+            <input id="logTo" type="text" placeholder="Polur" />
+          </div>
+          <div>
+            <label for="logKm">Distance (km)</label>
+            <input id="logKm" type="number" min="0" step="1" placeholder="45" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="addLogBtn" type="button">Add Log Entry</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Logbook (<span id="logTotalKm">0</span> km total)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>From</th><th>To</th><th>Distance</th><th>Action</th></tr>
+            </thead>
+            <tbody id="logTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVITIES & CASES -->
+    <section id="panel-activities" class="panel">
+      <div class="card">
+        <h2>Log Activity / Case Entry</h2>
+        <div class="form-grid">
+          <div>
+            <label for="actDate">Date</label>
+            <input id="actDate" type="date" />
+          </div>
+          <div>
+            <label for="actTaluk">Taluk / Location</label>
+            <input id="actTaluk" type="text" placeholder="e.g., Chengam" />
+          </div>
+          <div>
+            <label for="act-type">Category</label>
+            <select id="act-type">
+              <option value="Witness VC Examination">Witness VC Examination</option>
+              <option value="Doorstep / In-Van VC Session">Doorstep / In-Van VC Session</option>
+              <option value="NBW Recall">NBW Recall</option>
+              <option value="RCS Case Disposal">RCS Case Disposal</option>
+              <option value="Petty Case Disposal">Petty Case Disposal</option>
+              <option value="Legal / POCSO Awareness">Legal / POCSO Awareness</option>
+              <option value="Case Status">Case Status</option>
+            </select>
+          </div>
+          <div>
+            <label for="actStatus">Case Status</label>
+            <select id="actStatus">
+              <option value="Completed / Disposed">Completed / Disposed</option>
+              <option value="Recalled">Recalled</option>
+              <option value="VC Conducted">VC Conducted</option>
+              <option value="Pending / Adjourned">Pending / Adjourned</option>
+              <option value="Awareness Only">Awareness Only</option>
+            </select>
+          </div>
+          <div>
+            <label for="actDetails">Details / Case No.</label>
+            <input id="actDetails" type="text" placeholder="e.g., STC No. / Witness / Summary" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="addActivityBtn" type="button">Add Entry</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Activities &amp; Case Status Register</h2>
+        <div class="chip-row" id="statusFilterRow" style="margin-bottom:10px;"></div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label for="act-filter-type">Filter Category</label>
+            <select id="act-filter-type">
+              <option value="All">All Categories</option>
+              <option value="Witness VC Examination">Witness VC Examination</option>
+              <option value="Doorstep / In-Van VC Session">Doorstep / In-Van VC Session</option>
+              <option value="NBW Recall">NBW Recall</option>
+              <option value="RCS Case Disposal">RCS Case Disposal</option>
+              <option value="Petty Case Disposal">Petty Case Disposal</option>
+              <option value="Legal / POCSO Awareness">Legal / POCSO Awareness</option>
+              <option value="Case Status">Case Status</option>
+            </select>
+          </div>
+          <div>
+            <label for="actFilterTaluk">Filter Taluk</label>
+            <input id="actFilterTaluk" type="text" placeholder="Type taluk name..." />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Taluk</th><th>Category</th><th>Details</th><th>Case Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="activitiesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHOTOS & DRIVE SYNC -->
+    <section id="panel-photos" class="panel">
+      <div class="card">
+        <h2>Google Drive Sync Settings</h2>
+        <div class="drive-sync-bar">
+          <div>
+            <label for="driveUrlInput">Apps Script Web App URL</label>
+            <input id="driveUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <label class="inline-check">
+            <input id="autoDriveUpload" type="checkbox" checked />
+            Auto-upload photos to Drive
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="saveDriveConfigBtn" type="button">Save Config</button>
+          <button class="btn" id="testDriveBtn" type="button">Test Connection</button>
+          <button class="btn ok" id="retryQueueBtn" type="button">Retry Pending (<span id="pendingCount">0</span>)</button>
+          <a class="btn" href="https://drive.google.com/drive/folders/13gaLVjSbyxByBrbaXZ0SO7R8DvPfppex" target="_blank" rel="noopener">Open Drive Folder</a>
+        </div>
+        <div class="status-line" id="driveStatusLine"></div>
+      </div>
+
+      <div class="card">
+        <h2>Upload &amp; Redact Field Photo (POCSO / Privacy Safe)</h2>
+        <div class="form-grid">
+          <div>
+            <label for="photoDate">Date</label>
+            <input id="photoDate" type="date" />
+          </div>
+          <div>
+            <label for="photoTaluk">Taluk</label>
+            <input id="photoTaluk" type="text" placeholder="e.g., Polur" />
+          </div>
+          <div>
+            <label for="photoCaption">Caption</label>
+            <input id="photoCaption" type="text" placeholder="e.g., Awareness campaign at TLSC" />
+          </div>
+          <div>
+            <label for="photoFile">Select Photo</label>
+            <input id="photoFile" type="file" accept="image/*" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <label class="inline-check">
+            <input id="redactModeToggle" type="checkbox" />
+            Mark as Redacted (adds <code>_REDACTED</code>)
+          </label>
+          <button class="btn" id="clearRedactionBtn" type="button">Reset Canvas</button>
+          <button class="btn primary" id="savePhotoBtn" type="button">Save &amp; Sync Photo</button>
+        </div>
+        <div class="canvas-box">
+          <div class="muted" style="margin-bottom:6px;">Drag over the image below to blackout faces/names for POCSO &amp; privacy compliance before saving.</div>
+          <canvas id="redactCanvas" width="480" height="270"></canvas>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+    </section>
+
+    <!-- HIGH COURT REPORT -->
+    <section id="panel-report" class="panel">
+      <div class="card no-print">
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn primary" onclick="window.print()" type="button">Print / Save as PDF</button>
+          <button class="btn" id="refreshReportBtn" type="button">Refresh Report</button>
+        </div>
+      </div>
+      <div class="card report-box" id="reportContainer"></div>
+    </section>
+
+    <!-- WHATSAPP UPDATE -->
+    <section id="panel-whatsapp" class="panel">
+      <div class="card">
+        <h2>Bilingual WhatsApp Update Generator (English &amp; Tamil)</h2>
+        <textarea id="waOutput" readonly></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="genWaBtn" type="button">Regenerate</button>
+          <button class="btn ok" id="copyWaBtn" type="button">Copy Message</button>
+        </div>
+        <div class="status-line" id="waStatus"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbxHr6h-6BSz23GWU1zJkuQHSHcaRp84dffwpqB0fpOMrRx713Oi9QhjUzSX0EI0bx2f5g/exec';
+    const STORAGE_KEYS = {
+      data: 'esewa_tracker_data_v2',
+      driveUrl: 'esewa_drive_webapp_url',
+      autoUpload: 'esewa_auto_drive_upload',
+      retryQueue: 'esewa_drive_retry_queue'
+    };
+
+    const CASE_STATUSES = [
+      'Completed / Disposed',
+      'Recalled',
+      'VC Conducted',
+      'Pending / Adjourned',
+      'Awareness Only'
+    ];
+
+    const DEFAULT_DATA = {
+      schedule: [
+        { id: 's1', date: '2026-12-21', taluk: 'Tiruvannamalai & Kilpennathur', location: 'District Court & Kilpennathur TLSC', status: 'Completed' },
+        { id: 's2', date: '2026-12-22', taluk: 'Thandrampattu', location: 'TLSC & Public Camp', status: 'Completed' },
+        { id: 's3', date: '2026-12-23', taluk: 'Chengam', location: 'TLSC & Rural Outreach', status: 'Completed' },
+        { id: 's4', date: '2026-12-24', taluk: 'Kalasapakkam', location: 'TLSC & Awareness Camp', status: 'Completed' },
+        { id: 's5', date: '2026-12-28', taluk: 'Polur', location: 'TLSC & Taluk Camp', status: 'Upcoming' },
+        { id: 's6', date: '2026-12-29', taluk: 'Arni', location: 'TLSC & Taluk Camp', status: 'Upcoming' },
+        { id: 's7', date: '2026-12-30', taluk: 'Cheyyar', location: 'TLSC & Taluk Camp', status: 'Upcoming' },
+        { id: 's8', date: '2026-12-31', taluk: 'Vandavasi', location: 'TLSC & Taluk Camp', status: 'Upcoming' }
+      ],
+      logbook: [
+        { id: 'l1', date: '2026-12-21', from: 'Tiruvannamalai', to: 'Kilpennathur & back', km: 42 },
+        { id: 'l2', date: '2026-12-22', from: 'Tiruvannamalai', to: 'Thandrampattu & back', km: 48 },
+        { id: 'l3', date: '2026-12-23', from: 'Tiruvannamalai', to: 'Chengam & back', km: 66 },
+        { id: 'l4', date: '2026-12-24', from: 'Tiruvannamalai', to: 'Kalasapakkam & back', km: 50 }
+      ],
+      activities: [
+        { id: 'a1', date: '2026-12-22', taluk: 'Thandrampattu', type: 'Legal / POCSO Awareness', details: 'Public awareness campaign & e-Sewa guidance', status: 'Awareness Only' },
+        { id: 'a2', date: '2026-12-23', taluk: 'Chengam', type: 'Witness VC Examination', details: 'In-van VC facilitation completed', status: 'VC Conducted' },
+        { id: 'a3', date: '2026-12-24', taluk: 'Kalasapakkam', type: 'Case Status', details: 'Updated daily pending & disposal status', status: 'Completed / Disposed' }
+      ]
+    };
+
+    let state = loadState();
+    let activeStatusFilter = 'All';
+    let originalImage = null;
+    let isDrawing = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.data);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.data, JSON.stringify(state));
+    }
+    function getDriveUrl() {
+      return (localStorage.getItem(STORAGE_KEYS.driveUrl) || DEFAULT_DRIVE_URL).trim();
+    }
+    function isAutoUploadEnabled() {
+      const v = localStorage.getItem(STORAGE_KEYS.autoUpload);
+      return v === null ? true : v === 'true';
+    }
+    function loadRetryQueue() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.retryQueue) || '[]'); } catch { return []; }
+    }
+    function saveRetryQueue(q) {
+      localStorage.setItem(STORAGE_KEYS.retryQueue, JSON.stringify(q));
+      document.getElementById('pendingCount').textContent = String(q.length);
+      updateHeaderPills();
+    }
+
+    function getSummary() {
+      const completedMap = new Map();
+      const remainingList = [];
+      state.schedule.forEach(s => {
+        if (s.status === 'Completed') {
+          if (!completedMap.has(s.taluk)) completedMap.set(s.taluk, s.date);
+        } else {
+          if (!completedMap.has(s.taluk) && !remainingList.some(r => r.taluk === s.taluk)) {
+            remainingList.push({ taluk: s.taluk, date: s.date });
+          }
+        }
+      });
+      const totalKm = state.logbook.reduce((acc, r) => acc + (Number(r.km) || 0), 0);
+      const vcCount = state.activities.filter(a => a.type.includes('VC')).length;
+      const nbwCount = state.activities.filter(a => a.type === 'NBW Recall').length;
+      const rcsCount = state.activities.filter(a => a.type === 'RCS Case Disposal').length;
+      const pettyCount = state.activities.filter(a => a.type === 'Petty Case Disposal').length;
+      return {
+        completedTaluks: completedMap.size,
+        completedEntries: Array.from(completedMap.entries()),
+        upcomingTaluks: remainingList.length,
+        remainingEntries: remainingList,
+        totalTaluks: completedMap.size + remainingList.length || 8,
+        totalKm,
+        vcCount, nbwCount, rcsCount, pettyCount
+      };
+    }
+
+    function updateHeaderPills() {
+      const online = navigator.onLine;
+      document.getElementById('netDot').className = online ? 'dot' : 'dot offline';
+      document.getElementById('netText').textContent = online ? 'Online' : 'Offline';
+      const s = getSummary();
+      const qLen = loadRetryQueue().length;
+      document.getElementById('caseStatusPill').textContent =
+        `Case Status: VC ${s.vcCount} · NBW ${s.nbwCount} · RCS ${s.rcsCount} · Petty ${s.pettyCount} · Queue ${qLen}`;
+    }
+
+    function renderAll() {
+      const s = getSummary();
+      document.getElementById('kpiCompletedTaluks').textContent = `${s.completedTaluks} / ${s.totalTaluks}`;
+      document.getElementById('kpiRemainingTaluks').textContent = String(s.upcomingTaluks);
+      document.getElementById('kpiDistance').textContent = `${s.totalKm} km`;
+      document.getElementById('kpiActivities').textContent = String(state.activities.length);
+      document.getElementById('logTotalKm').textContent = String(s.totalKm);
+
+      document.getElementById('completedTalukChips').innerHTML =
+        s.completedEntries.map(([t, d]) => `<span class="chip done">✓ ${t} (${d})</span>`).join('') || '<span class="muted">None yet</span>';
+      document.getElementById('remainingTalukChips').innerHTML =
+        s.remainingEntries.map(r => `<span class="chip todo">• ${r.taluk} (${r.date})</span>`).join('') || '<span class="muted">All completed</span>';
+
+      // Schedule table
+      document.getElementById('scheduleTableBody').innerHTML = state.schedule.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td>${r.taluk}</td>
+          <td>${r.location}</td>
+          <td><span class="badge ${r.status === 'Completed' ? 'completed' : 'upcoming'}">${r.status}</span></td>
+          <td>
+            <button class="btn" style="padding:4px 8px;font-size:11px;" onclick="toggleSchedule('${r.id}')">Toggle</button>
+            <button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deleteSchedule('${r.id}')">×</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Logbook table
+      document.getElementById('logTableBody').innerHTML = state.logbook.map(r => `
+        <tr>
+          <td>${r.date}</td><td>${r.from}</td><td>${r.to}</td><td>${r.km} km</td>
+          <td><button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deleteLog('${r.id}')">×</button></td>
+        </tr>
+      `).join('');
+
+      // Status filter chips
+      const statuses = ['All', ...CASE_STATUSES];
+      document.getElementById('statusFilterRow').innerHTML = statuses.map(st =>
+        `<button type="button" class="filter-chip ${activeStatusFilter === st ? 'active' : ''}" onclick="setStatusFilter('${st}')">${st}</button>`
+      ).join('');
+
+      // Activities table
+      const typeFilter = document.getElementById('act-filter-type').value;
+      const talukFilter = document.getElementById('actFilterTaluk').value.trim().toLowerCase();
+      const filtered = state.activities.filter(a => {
+        if (activeStatusFilter !== 'All' && a.status !== activeStatusFilter) return false;
+        if (typeFilter !== 'All' && a.type !== typeFilter) return false;
+        if (talukFilter && !a.taluk.toLowerCase().includes(talukFilter)) return false;
+        return true;
+      });
+      document.getElementById('activitiesTableBody').innerHTML = filtered.map(a => `
+        <tr>
+          <td>${a.date}</td>
+          <td>${a.taluk}</td>
+          <td>${a.type}</td>
+          <td>${a.details || '-'}</td>
+          <td>
+            <select style="min-width:155px;padding:4px 6px;font-size:12px;" onchange="updateActStatus('${a.id}', this.value)">
+              ${CASE_STATUSES.map(st => `<option value="${st}" ${a.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </td>
+          <td><button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deleteAct('${a.id}')">×</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="muted">No matching entries.</td></tr>';
+
+      renderReport(s);
+      generateWhatsApp(s);
+      updateHeaderPills();
+    }
+
+    function renderReport(s) {
+      const coveredNames = s.completedEntries.map(([t]) => t).join(', ') || 'None';
+      const remainingNames = s.remainingEntries.map(r => r.taluk).join(', ') || 'None';
+      document.getElementById('reportContainer').innerHTML = `
+        <h2 style="margin-bottom:4px;">Mobile e-Sewa Kendra – Tiruvannamalai District</h2>
+        <div style="font-size:13px;color:#475569;margin-bottom:14px;">Vehicle: TN 04 G 1185 · Status Report for Hon'ble High Court</div>
+        <p style="font-size:14px;margin:0 0 12px;">
+          <strong>Completed Taluks:</strong> ${s.completedTaluks} / ${s.totalTaluks} (${coveredNames})<br/>
+          <strong>Remaining Taluks:</strong> ${s.upcomingTaluks} (${remainingNames})<br/>
+          <strong>Total Distance Logged:</strong> ${s.totalKm} km · <strong>Total Activities:</strong> ${state.activities.length}
+        </p>
+        <h3>Activity Summary</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Taluk</th><th>Category</th><th>Details</th><th>Case Status</th></tr></thead>
+          <tbody>
+            ${state.activities.map(a => `<tr><td>${a.date}</td><td>${a.taluk}</td><td>${a.type}</td><td>${a.details || '-'}</td><td>${a.status}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function generateWhatsApp(s) {
+      const covered = s.completedEntries.map(([t]) => t).join(', ') || 'None';
+      const remain = s.remainingEntries.map(r => r.taluk).join(', ') || 'None';
+      const msg =
+`*Mobile e-Sewa Kendra – Tiruvannamalai (TN 04 G 1185)*
+Completed Taluks: ${s.completedTaluks} / ${s.totalTaluks} (${covered})
+Remaining Taluks: ${s.upcomingTaluks} (${remain})
+Distance Logged: ${s.totalKm} km
+VC: ${s.vcCount} | NBW: ${s.nbwCount} | RCS: ${s.rcsCount} | Petty: ${s.pettyCount}
+
+*நடமாடும் இ-சேவா மையம் – திருவண்ணாமலை*
+நிறைவடைந்த தாலுகாக்கள்: ${s.completedTaluks} / ${s.totalTaluks}
+மீதமுள்ள தாலுகாக்கள்: ${s.upcomingTaluks}
+மொத்த பயண தூரம்: ${s.totalKm} கி.மீ.`;
+      document.getElementById('waOutput').value = msg;
+    }
+
+    // CRUD helpers
+    window.toggleSchedule = (id) => {
+      const item = state.schedule.find(x => x.id === id);
+      if (item) { item.status = item.status === 'Completed' ? 'Upcoming' : 'Completed'; saveState(); renderAll(); }
+    };
+    window.deleteSchedule = (id) => { state.schedule = state.schedule.filter(x => x.id !== id); saveState(); renderAll(); };
+    window.deleteLog = (id) => { state.logbook = state.logbook.filter(x => x.id !== id); saveState(); renderAll(); };
+    window.deleteAct = (id) => { state.activities = state.activities.filter(x => x.id !== id); saveState(); renderAll(); };
+    window.updateActStatus = (id, status) => {
+      const item = state.activities.find(x => x.id === id);
+      if (item) { item.status = status; saveState(); renderAll(); }
+    };
+    window.setStatusFilter = (st) => { activeStatusFilter = st; renderAll(); };
+
+    // Tabs
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('section.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabName}`));
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('caseStatusPill').addEventListener('click', () => switchTab('activities'));
+
+    // Form actions
+    document.getElementById('addScheduleBtn').addEventListener('click', () => {
+      const date = document.getElementById('schedDate').value;
+      const taluk = document.getElementById('schedTaluk').value.trim();
+      const location = document.getElementById('schedLocation').value.trim();
+      const status = document.getElementById('schedStatus').value;
+      if (!date || !taluk) return alert('Please enter Date and Taluk.');
+      state.schedule.push({ id: `s_${Date.now()}`, date, taluk, location: location || '-', status });
+      saveState(); renderAll();
+      document.getElementById('schedTaluk').value = '';
+      document.getElementById('schedLocation').value = '';
+    });
+
+    document.getElementById('addLogBtn').addEventListener('click', () => {
+      const date = document.getElementById('logDate').value;
+      const from = document.getElementById('logFrom').value.trim();
+      const to = document.getElementById('logTo').value.trim();
+      const km = Number(document.getElementById('logKm').value);
+      if (!date || !from || !to || !km) return alert('Please fill all logbook fields.');
+      state.logbook.push({ id: `l_${Date.now()}`, date, from, to, km });
+      saveState(); renderAll();
+      document.getElementById('logTo').value = '';
+      document.getElementById('logKm').value = '';
+    });
+
+    document.getElementById('addActivityBtn').addEventListener('click', () => {
+      const date = document.getElementById('actDate').value;
+      const taluk = document.getElementById('actTaluk').value.trim();
+      const type = document.getElementById('act-type').value;
+      const status = document.getElementById('actStatus').value;
+      const details = document.getElementById('actDetails').value.trim();
+      if (!date || !taluk) return alert('Please enter Date and Taluk.');
+      state.activities.unshift({ id: `a_${Date.now()}`, date, taluk, type, status, details });
+      saveState(); renderAll();
+      document.getElementById('actDetails').value = '';
+    });
+
+    document.getElementById('act-filter-type').addEventListener('change', renderAll);
+    document.getElementById('actFilterTaluk').addEventListener('input', renderAll);
+    document.getElementById('refreshReportBtn').addEventListener('click', renderAll);
+    document.getElementById('genWaBtn').addEventListener('click', renderAll);
+    document.getElementById('copyWaBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('waOutput').value);
+      document.getElementById('waStatus').textContent = 'WhatsApp update copied to clipboard.';
+    });
+
+    // Drive Config & Sync
+    const driveStatusLine = document.getElementById('driveStatusLine');
+    document.getElementById('saveDriveConfigBtn').addEventListener('click', () => {
+      const url = document.getElementById('driveUrlInput').value.trim();
+      const auto = document.getElementById('autoDriveUpload').checked;
+      localStorage.setItem(STORAGE_KEYS.driveUrl, url || DEFAULT_DRIVE_URL);
+      localStorage.setItem(STORAGE_KEYS.autoUpload, String(auto));
+      driveStatusLine.textContent = 'Drive sync settings saved.';
+    });
+
+    document.getElementById('testDriveBtn').addEventListener('click', async () => {
+      const url = getDriveUrl();
+      driveStatusLine.textContent = 'Testing connection...';
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        driveStatusLine.textContent = data.ok ? `Connected: ${data.service || 'Drive Uploader OK'}` : 'Endpoint responded with ok=false.';
+      } catch (e) {
+        driveStatusLine.textContent = `Connection failed: ${e.message}`;
+      }
+    });
+
+    async function postPhotoPayload(payload) {
+      const res = await fetch(getDriveUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Upload rejected');
+      return data;
+    }
+
+    async function flushRetryQueue() {
+      const queue = loadRetryQueue();
+      if (!queue.length) { driveStatusLine.textContent = 'No pending uploads.'; return; }
+      const remaining = [];
+      for (const item of queue) {
+        try { await postPhotoPayload(item.payload); } catch { remaining.push(item); }
+      }
+      saveRetryQueue(remaining);
+      driveStatusLine.textContent = remaining.length
+        ? `${remaining.length} upload(s) still pending.`
+        : 'All pending photos synced to Drive.';
+    }
+    document.getElementById('retryQueueBtn').addEventListener('click', flushRetryQueue);
+
+    // IndexedDB Photo Storage
+    let idb = null;
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('esewa_photos_db', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
+        req.onerror = reject;
+      });
+    }
+    function savePhotoLocal(record) {
+      return new Promise((resolve, reject) => {
+        if (!idb) return resolve();
+        const tx = idb.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put(record);
+        tx.oncomplete = resolve;
+        tx.onerror = reject;
+      });
+    }
+    function loadPhotosLocal() {
+      return new Promise((resolve) => {
+        if (!idb) return resolve([]);
+        const tx = idb.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+    async function renderPhotos() {
+      const items = await loadPhotosLocal();
+      document.getElementById('photoGrid').innerHTML = items.map(p => `
+        <div class="photo-card">
+          <img src="${p.dataUrl}" alt="${p.caption || 'Field photo'}" />
+          <div class="photo-meta">
+            <div><strong>${p.taluk}</strong> · ${p.date}</div>
+            <div class="muted">${p.caption || ''}</div>
+            <div style="margin-top:4px;">
+              <span class="badge ${p.driveStatus === 'synced' ? 'synced' : 'pending'}">${p.driveStatus}</span>
+              ${p.redacted ? '<span class="badge completed">REDACTED</span>' : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Redaction Canvas
+    const canvas = document.getElementById('redactCanvas');
+    const ctx = canvas.getContext('2d');
+    document.getElementById('photoFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          originalImage = img;
+          const scale = Math.min(1, 640 / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('clearRedactionBtn').addEventListener('click', () => {
+      if (originalImage) ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+    });
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+        y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+    canvas.addEventListener('mousedown', () => isDrawing = true);
+    canvas.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('mousemove', (e) => {
+      if (!isDrawing || !originalImage) return;
+      const { x, y } = getPos(e);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x - 16, y - 16, 32, 32);
+      document.getElementById('redactModeToggle').checked = true;
+    });
+
+    document.getElementById('savePhotoBtn').addEventListener('click', async () => {
+      if (!originalImage) return alert('Select a photo first.');
+      const date = document.getElementById('photoDate').value || new Date().toISOString().slice(0, 10);
+      const taluk = document.getElementById('photoTaluk').value.trim() || 'General';
+      const caption = document.getElementById('photoCaption').value.trim();
+      const redacted = document.getElementById('redactModeToggle').checked;
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const safeTaluk = taluk.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const fileName = `${date}_${safeTaluk}${redacted ? '_REDACTED' : ''}.jpg`;
+
+      const payload = {
+        fileName,
+        subFolder: `${date}_${safeTaluk}`,
+        mimeType: 'image/jpeg',
+        base64: dataUrl,
+        description: `Mobile e-Sewa Kendra | Date: ${date} | Taluk: ${taluk} | Redacted: ${redacted ? 'Yes' : 'No'} | ${caption}`
+      };
+      const record = { id: `p_${Date.now()}`, date, taluk, caption, redacted, dataUrl, driveStatus: 'local-only' };
+
+      if (isAutoUploadEnabled()) {
+        try {
+          await postPhotoPayload(payload);
+          record.driveStatus = 'synced';
+          driveStatusLine.textContent = `Uploaded to Drive: ${fileName}`;
+        } catch (err) {
+          record.driveStatus = 'pending';
+          const q = loadRetryQueue();
+          q.push({ id: record.id, payload });
+          saveRetryQueue(q);
+          driveStatusLine.textContent = 'Saved locally; queued for Drive retry.';
+        }
+      }
+      await savePhotoLocal(record);
+      renderPhotos();
+    });
+
+    // Service Worker for PWA / PWABuilder
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Boot
+    window.addEventListener('online', () => { updateHeaderPills(); flushRetryQueue(); });
+    window.addEventListener('offline', updateHeaderPills);
+    (async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      ['schedDate', 'logDate', 'actDate', 'photoDate'].forEach(id => document.getElementById(id).value = today);
+      document.getElementById('driveUrlInput').value = getDriveUrl();
+      document.getElementById('autoDriveUpload').checked = isAutoUploadEnabled();
+      document.getElementById('pendingCount').textContent = String(loadRetryQueue().length);
+      await openPhotoDB().catch(() => {});
+      renderAll();
+      renderPhotos();
+    })();
+  </script>
+</body>
+</html>
